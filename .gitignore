@@ -1,0 +1,32 @@
+# ===========================================================================
+#  Unreal Engine 5 - Cerrado Zero
+# ===========================================================================
+
+# Build / intermediate / generated
+Binaries/
+Build/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+*.VC.db
+*.opensdf
+*.sdf
+*.sln
+*.suo
+*.xcodeproj
+*.xcworkspace
+
+# Compiled binaries
+*.dll
+*.exe
+*.pdb
+*.lib
+*.obj
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+
+# Keep engine config and source under version control; Content/ (uassets) is
+# typically tracked via Git LFS in a real project — set that up separately.
