@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BICHO DO CERRADO — Tamagotchi da Terra de Ninguém</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --brasa: #C44D1A;
+    --enxofre: #D4820A;
+    --papel: #1C1008;
+    --sujeira: #2E1E0C;
+    --cinza: #3A3028;
+    --texto: #C8A878;
+    --texto-claro: #E8D4B0;
+    --sangue: #8B1A0A;
+    --verde: #6B7A2A;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background-color: var(--papel);
+    color: var(--texto);
+    font-family: 'Courier Prime', monospace;
+    overflow-x: hidden;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  /* GRAIN OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    opacity: 0.05;
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  .machine {
+    width: 100%;
+    max-width: 440px;
+    background: linear-gradient(160deg, var(--sujeira), var(--papel));
+    border: 3px solid var(--cinza);
+    border-radius: 26px;
+    box-shadow: 0 0 0 6px rgba(0,0,0,0.4), 0 30px 60px rgba(0,0,0,0.6),
+                inset 0 2px 8px rgba(255,180,80,0.06);
+    padding: 22px 20px 26px;
+    position: relative;
+  }
+
+  .machine::after {
+    content: 'CZ-01';
+    position: absolute;
+    top: 14px; right: 18px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 13px;
+    letter-spacing: 3px;
+    color: var(--cinza);
+  }
+
+  .title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 30px;
+    letter-spacing: 4px;
+    color: var(--brasa);
+    text-align: center;
+    line-height: 1;
+    text-shadow: 0 0 12px rgba(196,77,26,0.4);
+  }
+  .subtitle {
+    font-family: 'Special Elite', cursive;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--cinza);
+    text-align: center;
+    margin-bottom: 14px;
+  }
+
+  /* SCREEN */
+  .screen {
+    background: radial-gradient(ellipse at 50% 30%, #3d2e12 0%, #1a1206 75%);
+    border: 4px solid #0a0602;
+    border-radius: 16px;
+    height: 240px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 0 40px rgba(0,0,0,0.8), inset 0 0 6px rgba(212,130,10,0.2);
+    margin-bottom: 6px;
+  }
+  /* scanlines */
+  .screen::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,0.18) 0px, rgba(0,0,0,0.18) 1px, transparent 2px, transparent 4px);
+    pointer-events: none; z-index: 5;
+  }
+  .screen::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.55) 100%);
+    pointer-events: none; z-index: 6;
+  }
+
+  #sun {
+    position: absolute;
+    top: 26px; left: 50%;
+    width: 46px; height: 46px;
+    margin-left: -23px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--enxofre), var(--brasa));
+    box-shadow: 0 0 30px rgba(212,130,10,0.5);
+    opacity: 0.85;
+  }
+
+  .ground {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 46px;
+    background: linear-gradient(180deg, #2a1c0a, #150d04);
+    border-top: 2px solid #4a3413;
+  }
+  .ground::before {
+    content: '';
+    position: absolute; top: -3px; left: 0; right: 0; height: 3px;
+    background: repeating-linear-gradient(90deg, #5a4018 0 6px, transparent 6px 14px);
+  }
+
+  /* CREATURE */
+  #creature {
+    position: absolute;
+    left: 50%;
+    bottom: 42px;
+    transform: translateX(-50%);
+    font-size: 76px;
+    line-height: 1;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.6)) sepia(0.3);
+    z-index: 3;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.15s;
+  }
+  #creature:active { transform: translateX(-50%) scale(0.92); }
+  #creature.bounce { animation: bounce 0.6s ease infinite; }
+  #creature.wobble { animation: wobble 0.5s ease infinite; }
+  #creature.dead { filter: grayscale(1) brightness(0.6); animation: none; }
+
+  @keyframes bounce {
+    0%,100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(-14px); }
+  }
+  @keyframes wobble {
+    0%,100% { transform: translateX(-50%) rotate(-5deg); }
+    50% { transform: translateX(-50%) rotate(5deg); }
+  }
+
+  #emote {
+    position: absolute;
+    left: 50%;
+    bottom: 128px;
+    transform: translateX(-50%);
+    font-size: 26px;
+    z-index: 4;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  #emote.show { opacity: 1; animation: floatUp 1.6s ease; }
+  @keyframes floatUp {
+    0% { transform: translateX(-50%) translateY(0); opacity: 0; }
+    20% { opacity: 1; }
+    100% { transform: translateX(-50%) translateY(-30px); opacity: 0; }
+  }
+
+  /* HUD top */
+  .hud {
+    position: absolute;
+    top: 8px; left: 10px;
+    z-index: 7;
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--texto-claro);
+    text-shadow: 0 1px 2px #000;
+    text-align: left;
+  }
+  .hud .name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    letter-spacing: 2px;
+    color: var(--enxofre);
+  }
+
+  .hud-right {
+    position: absolute;
+    top: 8px; right: 10px;
+    z-index: 7;
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--texto-claro);
+    text-shadow: 0 1px 2px #000;
+    text-align: right;
+  }
+
+  /* falling particles */
+  .particle {
+    position: absolute;
+    z-index: 4;
+    pointer-events: none;
+    font-size: 20px;
+    animation: fall 1.2s ease-in forwards;
+  }
+  @keyframes fall {
+    0% { transform: translateY(-10px); opacity: 1; }
+    100% { transform: translateY(120px); opacity: 0; }
+  }
+
+  /* STATS */
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 14px;
+    padding: 12px 6px 6px;
+  }
+  .stat { }
+  .stat-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    letter-spacing: 1px;
+    margin-bottom: 3px;
+    color: var(--texto);
+  }
+  .stat-label span:last-child { color: var(--texto-claro); }
+  .bar {
+    height: 9px;
+    background: #0d0803;
+    border: 1px solid var(--cinza);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .bar > i {
+    display: block;
+    height: 100%;
+    width: 100%;
+    transition: width 0.4s ease, background 0.4s;
+    background: var(--verde);
+  }
+  .bar.low > i { background: var(--enxofre); }
+  .bar.crit > i { background: var(--sangue); animation: pulseBar 0.8s infinite; }
+  @keyframes pulseBar { 50% { opacity: 0.5; } }
+
+  /* BUTTONS */
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    background: linear-gradient(160deg, var(--cinza), var(--sujeira));
+    border: 2px solid #0a0602;
+    border-radius: 12px;
+    color: var(--texto-claro);
+    font-family: 'Courier Prime', monospace;
+    font-weight: 700;
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    padding: 9px 2px 7px;
+    cursor: pointer;
+    text-align: center;
+    transition: transform 0.08s, box-shadow 0.15s, background 0.2s;
+    box-shadow: 0 3px 0 #0a0602, inset 0 1px 2px rgba(255,200,120,0.08);
+  }
+  .btn .ico { display: block; font-size: 20px; margin-bottom: 2px; }
+  .btn:hover { background: linear-gradient(160deg, #4a3d2a, var(--cinza)); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 0 0 #0a0602; }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; filter: grayscale(0.6); }
+
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--cinza);
+  }
+  .footer button {
+    background: none;
+    border: 1px solid var(--cinza);
+    color: var(--texto);
+    font-family: 'Courier Prime', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .footer button:hover { border-color: var(--brasa); color: var(--enxofre); }
+
+  /* MODAL */
+  .modal {
+    position: absolute;
+    inset: 0;
+    background: rgba(10,5,2,0.92);
+    z-index: 20;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    border-radius: 12px;
+  }
+  .modal.show { display: flex; }
+  .modal h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 30px;
+    letter-spacing: 3px;
+    color: var(--sangue);
+    margin-bottom: 8px;
+  }
+  .modal p { font-size: 12px; line-height: 1.6; margin-bottom: 16px; color: var(--texto); }
+  .modal .big { font-size: 60px; margin-bottom: 10px; }
+  .modal input {
+    background: #0d0803;
+    border: 1px solid var(--cinza);
+    color: var(--texto-claro);
+    font-family: 'Courier Prime', monospace;
+    padding: 8px 10px;
+    border-radius: 6px;
+    text-align: center;
+    letter-spacing: 2px;
+    margin-bottom: 14px;
+    width: 200px;
+  }
+  .modal .action-btn {
+    background: linear-gradient(160deg, var(--brasa), var(--sangue));
+    border: 2px solid #0a0602;
+    border-radius: 10px;
+    color: var(--texto-claro);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 3px;
+    padding: 10px 26px;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #0a0602;
+  }
+  .modal .action-btn:active { transform: translateY(3px); box-shadow: 0 0 0; }
+
+  /* mini-game overlay */
+  #minigame { cursor: crosshair; }
+  #mgTarget {
+    position: absolute;
+    font-size: 40px;
+    cursor: pointer;
+    user-select: none;
+    transition: top 0.1s, left 0.1s;
+  }
+
+  .weather {
+    position: absolute;
+    top: 30px; left: 10px;
+    z-index: 4;
+    font-size: 22px;
+    opacity: 0.8;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div class="machine">
+  <div class="title">BICHO DO CERRADO</div>
+  <div class="subtitle">✦ TAMAGOTCHI DA TERRA DE NINGUÉM ✦</div>
+
+  <div class="screen" id="screen">
+    <div class="hud">
+      <div class="name" id="hudName">—</div>
+      <div id="hudStage">—</div>
+    </div>
+    <div class="hud-right">
+      <div id="hudAge">DIA 0</div>
+      <div id="hudWeather">☀️</div>
+    </div>
+
+    <div id="sun"></div>
+    <div class="ground"></div>
+    <div id="emote"></div>
+    <div id="creature" onclick="petar()">🥚</div>
+
+    <!-- NASCIMENTO -->
+    <div class="modal" id="modalBirth">
+      <div class="big">🥚</div>
+      <h2>UM OVO NO PÓ</h2>
+      <p>Algo se mexe lá dentro. Dá um nome<br>pra essa criatura antes que o Cerrado leve.</p>
+      <input id="nameInput" maxlength="10" placeholder="NOME" value="BRASA">
+      <button class="action-btn" onclick="nascer()">CHOCAR</button>
+    </div>
+
+    <!-- MORTE -->
+    <div class="modal" id="modalDeath">
+      <div class="big">💀</div>
+      <h2>VIROU PÓ</h2>
+      <p id="deathMsg">O Cerrado sempre cobra.</p>
+      <button class="action-btn" onclick="reiniciar()">NOVO OVO</button>
+    </div>
+
+    <!-- MINIGAME -->
+    <div class="modal" id="minigame">
+      <h2 style="color:var(--enxofre)">CACE O BICHO</h2>
+      <p id="mgScore">Toque 10x em 15s — placar: 0</p>
+      <span id="mgTarget">🦗</span>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-label"><span>🍖 FOME</span><span id="vFome">100</span></div>
+      <div class="bar" id="bFome"><i></i></div>
+    </div>
+    <div class="stat">
+      <div class="stat-label"><span>💧 SEDE</span><span id="vSede">100</span></div>
+      <div class="bar" id="bSede"><i></i></div>
+    </div>
+    <div class="stat">
+      <div class="stat-label"><span>⚡ ENERGIA</span><span id="vEnergia">100</span></div>
+      <div class="bar" id="bEnergia"><i></i></div>
+    </div>
+    <div class="stat">
+      <div class="stat-label"><span>😀 ÂNIMO</span><span id="vAnimo">100</span></div>
+      <div class="bar" id="bAnimo"><i></i></div>
+    </div>
+    <div class="stat">
+      <div class="stat-label"><span>🧼 HIGIENE</span><span id="vHigiene">100</span></div>
+      <div class="bar" id="bHigiene"><i></i></div>
+    </div>
+    <div class="stat">
+      <div class="stat-label"><span>❤️ SAÚDE</span><span id="vSaude">100</span></div>
+      <div class="bar" id="bSaude"><i></i></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn" id="btnFeed" onclick="alimentar()"><span class="ico">🍖</span>COMER</button>
+    <button class="btn" id="btnDrink" onclick="beber()"><span class="ico">💧</span>BEBER</button>
+    <button class="btn" id="btnPlay" onclick="brincar()"><span class="ico">🎯</span>CAÇAR</button>
+    <button class="btn" id="btnSleep" onclick="dormir()"><span class="ico">🌙</span>DORMIR</button>
+    <button class="btn" id="btnClean" onclick="limpar()"><span class="ico">🧼</span>LIMPAR</button>
+    <button class="btn" id="btnHeal" onclick="curar()"><span class="ico">💊</span>REMÉDIO</button>
+    <button class="btn" id="btnPet" onclick="petar()"><span class="ico">🤚</span>AFAGO</button>
+    <button class="btn" id="btnStatus" onclick="checar()"><span class="ico">📋</span>STATUS</button>
+  </div>
+
+  <div class="footer">
+    <span id="statusLine">Aguardando o ovo chocar…</span>
+    <button onclick="zerarTudo()">☠ RESET</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+(function(){
+  const SAVE_KEY = "bicho_do_cerrado_save_v1";
+  const STATS = ["fome","sede","energia","animo","higiene","saude"];
+
+  // Estágios de evolução por idade (em "dias" de jogo)
+  const STAGES = [
+    { name:"OVO",     min:0,  emoji:"🥚" },
+    { name:"FILHOTE", min:1,  emoji:"🐣" },
+    { name:"JOVEM",   min:3,  emoji:"🦎" },
+    { name:"ADULTO",  min:6,  emoji:"🐊" },
+    { name:"ANCIÃO",  min:12, emoji:"🐉" },
+  ];
+  // Evolução alternativa "podre" (se cuidar mal)
+  const STAGE_RUIM = { name:"MONSTRO", emoji:"👹" };
+
+  const CLIMAS = ["☀️","🌤️","🌡️","🌪️","🌩️"];
+
+  let g = null;      // estado do jogo
+  let tickTimer = null;
+  let idleTimer = null;
+
+  // ---------- Persistência ----------
+  function load(){
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if(raw) return JSON.parse(raw);
+    } catch(e){}
+    return null;
+  }
+  function save(){
+    if(!g) return;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(g)); } catch(e){}
+  }
+
+  function novoBicho(nome){
+    return {
+      nome: nome || "BRASA",
+      nascimento: Date.now(),
+      ultimoTick: Date.now(),
+      vivo: true,
+      podre: false,       // acumula descuido -> evolução monstro
+      descuido: 0,
+      clima: 0,
+      fome: 100, sede: 100, energia: 100,
+      animo: 100, higiene: 100, saude: 100,
+      dormindo: false,
+      cocos: 0,
+    };
+  }
+
+  // ---------- Ciclo de vida ----------
+  function idadeDias(){
+    // 1 "dia" de jogo = 3 minutos reais (rápido pra ser divertido)
+    return Math.floor((Date.now() - g.nascimento) / (3*60*1000));
+  }
+  function stageAtual(){
+    if(g.podre) return STAGE_RUIM;
+    const d = idadeDias();
+    let s = STAGES[0];
+    for(const st of STAGES){ if(d >= st.min) s = st; }
+    return s;
+  }
+
+  // Decaimento por tick (a cada 3s)
+  function tick(){
+    if(!g || !g.vivo) return;
+    const now = Date.now();
+    const dt = (now - g.ultimoTick) / 1000; // segundos passados
+    g.ultimoTick = now;
+
+    // Quantos "passos" de decaimento (1 passo ~ 3s)
+    const steps = Math.max(0, dt / 3);
+    if(steps <= 0) return;
+
+    const clima = CLIMAS[g.clima];
+    let mulSede = 1, mulEnergia = 1;
+    if(clima === "🌡️") mulSede = 2.2;      // calorão
+    if(clima === "🌪️") { mulEnergia = 1.8; } // tempestade de poeira
+
+    if(g.dormindo){
+      g.energia = clamp(g.energia + 4*steps);
+      g.fome = clamp(g.fome - 0.4*steps);
+      g.sede = clamp(g.sede - 0.4*steps*mulSede);
+      if(g.energia >= 100){ g.dormindo = false; setStatus(g.nome+" acordou revigorado."); }
+    } else {
+      g.fome    = clamp(g.fome    - 0.9*steps);
+      g.sede    = clamp(g.sede    - 1.1*steps*mulSede);
+      g.energia = clamp(g.energia - 0.6*steps*mulEnergia);
+      g.higiene = clamp(g.higiene - 0.7*steps);
+    }
+
+    // cocô acumula higiene ruim
+    if(Math.random() < 0.02*steps){ g.cocos = Math.min(3, g.cocos+1); }
+    if(g.cocos > 0) g.higiene = clamp(g.higiene - 0.3*steps*g.cocos);
+
+    // ânimo depende de fome/sede/higiene
+    const conforto = (g.fome + g.sede + g.higiene) / 3;
+    if(conforto < 40) g.animo = clamp(g.animo - 0.8*steps);
+    else g.animo = clamp(g.animo + 0.2*steps);
+
+    // SAÚDE: cai se qualquer necessidade zerar
+    let dano = 0;
+    if(g.fome <= 0) dano += 1.2;
+    if(g.sede <= 0) dano += 1.6;
+    if(g.higiene <= 0) dano += 0.8;
+    if(g.energia <= 0) dano += 0.6;
+    if(dano > 0){
+      g.saude = clamp(g.saude - dano*steps);
+      g.descuido += dano*steps;
+    } else if(conforto > 70) {
+      g.saude = clamp(g.saude + 0.3*steps);
+    }
+
+    // evolução podre por descuido
+    if(g.descuido > 120 && !g.podre){ g.podre = true; emote("👹"); setStatus(g.nome+" apodreceu por descuido…"); }
+
+    // muda o clima de vez em quando
+    if(Math.random() < 0.01*steps){ g.clima = Math.floor(Math.random()*CLIMAS.length); }
+
+    if(g.saude <= 0){ morrer(); }
+
+    render(); save();
+  }
+
+  function clamp(v){ return Math.max(0, Math.min(100, v)); }
+
+  // ---------- Ações ----------
+  function requireVivo(){ return g && g.vivo; }
+
+  window.alimentar = function(){
+    if(!requireVivo() || g.dormindo) return;
+    if(g.fome >= 98){ emote("😑"); setStatus("Não tá com fome."); return; }
+    g.fome = clamp(g.fome + 28);
+    g.higiene = clamp(g.higiene - 3);
+    dropParticles("🌽", 3);
+    emote("😋"); setStatus(g.nome+" devorou o milho.");
+    render(); save();
+  };
+  window.beber = function(){
+    if(!requireVivo() || g.dormindo) return;
+    if(g.sede >= 98){ emote("😑"); setStatus("Sem sede."); return; }
+    g.sede = clamp(g.sede + 34);
+    dropParticles("💧", 3);
+    emote("😌"); setStatus(g.nome+" bebeu da cacimba.");
+    render(); save();
+  };
+  window.dormir = function(){
+    if(!requireVivo()) return;
+    if(g.dormindo){ g.dormindo = false; emote("👀"); setStatus("Acordou na marra."); render(); save(); return; }
+    if(g.energia >= 98){ emote("😐"); setStatus("Não tá com sono."); return; }
+    g.dormindo = true;
+    emote("💤"); setStatus(g.nome+" foi dormir. (toque DORMIR pra acordar)");
+    render(); save();
+  };
+  window.limpar = function(){
+    if(!requireVivo()) return;
+    if(g.higiene >= 98 && g.cocos === 0){ emote("✨"); setStatus("Já tá limpo."); return; }
+    g.higiene = 100; g.cocos = 0;
+    dropParticles("🫧", 4);
+    emote("🧼"); setStatus("Deu um trato no bicho.");
+    render(); save();
+  };
+  window.curar = function(){
+    if(!requireVivo()) return;
+    if(g.saude >= 95){ emote("💪"); setStatus("Saudável feito jumento."); return; }
+    if(g.energia < 10){ emote("😵"); setStatus("Fraco demais pro remédio…"); }
+    g.saude = clamp(g.saude + 30);
+    g.podre = g.podre && g.saude < 50; // remédio pode reverter podridão leve
+    dropParticles("💊", 2);
+    emote("🩹"); setStatus("Remédio amargo, mas cura.");
+    render(); save();
+  };
+  window.petar = function(){
+    if(!requireVivo()){ return; }
+    if(g.dormindo){ emote("😴"); return; }
+    g.animo = clamp(g.animo + 6);
+    emote(randomOf(["❤️","😊","🥰","✨"]));
+    setStatus(g.nome+" gostou do afago.");
+    creatureEl.classList.remove("bounce"); void creatureEl.offsetWidth;
+    creatureEl.classList.add("bounce");
+    setTimeout(()=>creatureEl.classList.remove("bounce"), 600);
+    render(); save();
+  };
+  window.checar = function(){
+    if(!g){ return; }
+    const s = stageAtual();
+    setStatus(`${g.nome} • ${s.name} • ${idadeDias()}d • clima ${CLIMAS[g.clima]}`);
+    emote("📋");
+  };
+
+  // ---------- MINIGAME: CAÇAR ----------
+  let mgActive = false, mgScore = 0, mgTime = 0, mgTimer = null;
+  const mgEl = document.getElementById("minigame");
+  const mgTarget = document.getElementById("mgTarget");
+  const mgScoreEl = document.getElementById("mgScore");
+
+  window.brincar = function(){
+    if(!requireVivo() || g.dormindo) return;
+    if(g.energia < 15){ emote("😩"); setStatus("Sem energia pra caçar."); return; }
+    mgActive = true; mgScore = 0; mgTime = 15;
+    mgEl.classList.add("show");
+    moveTarget();
+    mgScoreEl.textContent = `Toque 10x em ${mgTime}s — placar: 0`;
+    clearInterval(mgTimer);
+    mgTimer = setInterval(()=>{
+      mgTime--;
+      mgScoreEl.textContent = `Tempo: ${mgTime}s — placar: ${mgScore}`;
+      if(mgTime <= 0) endMinigame();
+    }, 1000);
+  };
+  mgTarget.addEventListener("click", function(e){
+    if(!mgActive) return;
+    mgScore++;
+    mgTarget.textContent = randomOf(["🦗","🐛","🦎","🐁","🦂"]);
+    mgScoreEl.textContent = `Tempo: ${mgTime}s — placar: ${mgScore}`;
+    moveTarget();
+  });
+  function moveTarget(){
+    const top = 70 + Math.random()*110;
+    const left = 20 + Math.random()*300;
+    mgTarget.style.top = top+"px";
+    mgTarget.style.left = left+"px";
+  }
+  function endMinigame(){
+    clearInterval(mgTimer);
+    mgActive = false;
+    mgEl.classList.remove("show");
+    const ganho = Math.min(40, mgScore*4);
+    g.animo = clamp(g.animo + ganho);
+    g.energia = clamp(g.energia - 15);
+    g.fome = clamp(g.fome - 8);
+    if(mgScore >= 10){ emote("🏆"); setStatus(`Caçou ${mgScore}! Fartura hoje.`); g.fome = clamp(g.fome+15); }
+    else { emote("🎯"); setStatus(`Pegou ${mgScore}. +ânimo`); }
+    render(); save();
+  }
+
+  // ---------- MORTE / NASCIMENTO ----------
+  function morrer(){
+    g.vivo = false;
+    g.dormindo = false;
+    clearInterval(mgTimer); mgActive=false; mgEl.classList.remove("show");
+    const causa = worstStat();
+    document.getElementById("deathMsg").textContent =
+      `${g.nome} viveu ${idadeDias()} dias no pó.\n` + causaTexto(causa);
+    document.getElementById("modalDeath").classList.add("show");
+    creatureEl.className = "dead";
+    creatureEl.textContent = "💀";
+    save();
+  }
+  function worstStat(){
+    let w = "saude", v = 999;
+    for(const k of ["fome","sede","higiene","energia"]){ if(g[k] < v){ v=g[k]; w=k; } }
+    return w;
+  }
+  function causaTexto(c){
+    return ({
+      fome:"Morreu de fome. Comida é lei aqui.",
+      sede:"A sede secou o bicho. Água vale ouro.",
+      higiene:"A sujeira trouxe a doença.",
+      energia:"Caiu de exaustão e não levantou.",
+      saude:"O Cerrado sempre cobra."
+    })[c] || "O Cerrado sempre cobra.";
+  }
+
+  window.nascer = function(){
+    const nome = (document.getElementById("nameInput").value || "BRASA").toUpperCase().slice(0,10);
+    g = novoBicho(nome);
+    document.getElementById("modalBirth").classList.remove("show");
+    creatureEl.className = "";
+    emote("🐣"); setStatus(nome+" nasceu na terra de ninguém!");
+    render(); save();
+  };
+  window.reiniciar = function(){
+    document.getElementById("modalDeath").classList.remove("show");
+    document.getElementById("nameInput").value = "BRASA";
+    document.getElementById("modalBirth").classList.add("show");
+    creatureEl.className = ""; creatureEl.textContent = "🥚";
+  };
+  window.zerarTudo = function(){
+    if(!confirm("Apagar o bicho e recomeçar?")) return;
+    localStorage.removeItem(SAVE_KEY);
+    location.reload();
+  };
+
+  // ---------- Render ----------
+  const creatureEl = document.getElementById("creature");
+  const emoteEl = document.getElementById("emote");
+
+  function setBar(id, val){
+    const bar = document.getElementById("b"+id);
+    const fill = bar.querySelector("i");
+    fill.style.width = val + "%";
+    bar.classList.toggle("low", val < 40 && val >= 20);
+    bar.classList.toggle("crit", val < 20);
+  }
+
+  function render(){
+    if(!g) return;
+    document.getElementById("vFome").textContent = Math.round(g.fome);
+    document.getElementById("vSede").textContent = Math.round(g.sede);
+    document.getElementById("vEnergia").textContent = Math.round(g.energia);
+    document.getElementById("vAnimo").textContent = Math.round(g.animo);
+    document.getElementById("vHigiene").textContent = Math.round(g.higiene);
+    document.getElementById("vSaude").textContent = Math.round(g.saude);
+    setBar("Fome", g.fome);
+    setBar("Sede", g.sede);
+    setBar("Energia", g.energia);
+    setBar("Animo", g.animo);
+    setBar("Higiene", g.higiene);
+    setBar("Saude", g.saude);
+
+    const s = stageAtual();
+    document.getElementById("hudName").textContent = g.nome;
+    document.getElementById("hudStage").textContent = s.name;
+    document.getElementById("hudAge").textContent = "DIA " + idadeDias();
+    document.getElementById("hudWeather").textContent = CLIMAS[g.clima];
+
+    // aparência da criatura
+    if(!g.vivo){
+      creatureEl.textContent = "💀"; creatureEl.className = "dead";
+    } else if(g.dormindo){
+      creatureEl.textContent = s.emoji; creatureEl.className = "";
+      emote("💤");
+    } else {
+      creatureEl.textContent = s.emoji;
+      creatureEl.className = "";
+      const conforto = (g.fome + g.sede + g.animo + g.higiene) / 4;
+      if(g.saude < 25) creatureEl.className = "wobble";
+      else if(conforto > 70) creatureEl.className = "bounce";
+    }
+
+    // cocô no chão
+    renderCocos();
+  }
+
+  function renderCocos(){
+    document.querySelectorAll(".coco").forEach(e=>e.remove());
+    if(!g || !g.vivo) return;
+    for(let i=0;i<g.cocos;i++){
+      const c = document.createElement("div");
+      c.className = "coco";
+      c.textContent = "💩";
+      c.style.position="absolute";
+      c.style.bottom="8px";
+      c.style.left=(60 + i*90 + Math.random()*20)+"px";
+      c.style.fontSize="18px";
+      c.style.zIndex="3";
+      document.getElementById("screen").appendChild(c);
+    }
+  }
+
+  function emote(txt){
+    emoteEl.textContent = txt;
+    emoteEl.classList.remove("show"); void emoteEl.offsetWidth;
+    emoteEl.classList.add("show");
+  }
+
+  function dropParticles(emoji, n){
+    const screen = document.getElementById("screen");
+    for(let i=0;i<n;i++){
+      const p = document.createElement("div");
+      p.className = "particle";
+      p.textContent = emoji;
+      p.style.left = (80 + Math.random()*260) + "px";
+      p.style.top = (30 + Math.random()*40) + "px";
+      p.style.animationDelay = (i*0.12)+"s";
+      screen.appendChild(p);
+      setTimeout(()=>p.remove(), 1400);
+    }
+  }
+
+  function setStatus(txt){ document.getElementById("statusLine").textContent = txt; }
+  function randomOf(a){ return a[Math.floor(Math.random()*a.length)]; }
+
+  // ---------- Boot ----------
+  function boot(){
+    g = load();
+    if(g){
+      // recalcula o tempo offline (com teto pra não matar de imediato)
+      const offline = Math.min(Date.now() - (g.ultimoTick||Date.now()), 6*60*60*1000);
+      g.ultimoTick = Date.now() - offline;
+      if(g.vivo){ tick(); }
+      if(g && g.vivo){ setStatus("Bem-vindo de volta. "+g.nome+" te esperou."); }
+      if(g && !g.vivo){
+        document.getElementById("deathMsg").textContent = causaTexto("saude");
+        document.getElementById("modalDeath").classList.add("show");
+        creatureEl.textContent="💀"; creatureEl.className="dead";
+      }
+      render();
+    } else {
+      document.getElementById("modalBirth").classList.add("show");
+    }
+    tickTimer = setInterval(tick, 3000);
+
+    // aperta ENTER no input pra chocar
+    document.getElementById("nameInput").addEventListener("keydown", e=>{
+      if(e.key === "Enter") nascer();
+    });
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
