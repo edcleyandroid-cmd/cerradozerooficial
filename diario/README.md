@@ -61,17 +61,25 @@ backend não tem como. Se um dia quiser isso, é preciso subir um servidor de pu
 
 ## Trocar o ícone
 
-Os PNGs são gerados a partir de `icons/icon.svg` e `icons/icon-maskable.svg`.
-Para usar uma arte própria, substitua os PNGs mantendo os nomes e tamanhos:
+Há três SVGs de origem, cada um para uma faixa de tamanho:
+
+| origem | usada em | por quê |
+|---|---|---|
+| `icon.svg` | 180 px pra cima | desenho completo: folha, cifrão e o visor `R$420` |
+| `icon-maskable.svg` | 512 maskable | mesmo desenho recuado para os 80% centrais |
+| `icon-small.svg` | 32 e 64 px | **só a folha** — nesse tamanho qualquer texto vira borrão |
+
+Para usar uma arte própria, substitua os PNGs mantendo nomes e tamanhos:
 
 - `icon-192.png` — 192×192
 - `icon-512.png` — 512×512
 - `icon-maskable-512.png` — 512×512, **com o desenho dentro dos 80% centrais**,
   porque o Android recorta as bordas em círculo ou squircle
 - `apple-touch-icon.png` — 180×180
+- `favicon-32.png` / `favicon-64.png` — versão simplificada, sem texto
 
-Depois troque `VERSAO` em `sw.js` (`diario-v1` → `diario-v2`) para os aparelhos
-que já instalaram baixarem os arquivos novos.
+Depois **suba a `VERSAO` em `sw.js`** (`diario-v2` → `diario-v3`). Sem isso os
+aparelhos que já instalaram continuam servindo os ícones antigos do cache.
 
 ## Guardar seus registros
 

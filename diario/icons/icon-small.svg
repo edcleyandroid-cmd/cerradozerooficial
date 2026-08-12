@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="corpo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d3326"/><stop offset="1" stop-color="#0e1c14"/>
+    </linearGradient>
+    <path id="leaflet" d="M0,6 C-9,-18 -12,-50 0,-88 C12,-50 9,-18 0,6 Z"/>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#corpo)"/>
+  <!-- so a folha: a 32px qualquer texto vira borrao -->
+  <g transform="translate(256,290) scale(2.4)" fill="#5fe07a">
+    <use href="#leaflet" transform="rotate(0) scale(1.02)"/>
+    <use href="#leaflet" transform="rotate(30) scale(.87)"/>
+    <use href="#leaflet" transform="rotate(-30) scale(.87)"/>
+    <use href="#leaflet" transform="rotate(60) scale(.66)"/>
+    <use href="#leaflet" transform="rotate(-60) scale(.66)"/>
+    <use href="#leaflet" transform="rotate(90) scale(.45)"/>
+    <use href="#leaflet" transform="rotate(-90) scale(.45)"/>
+    <path d="M-3.5,5 h7 l2,30 h-11 Z"/>
+  </g>
+</svg>
