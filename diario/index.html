@@ -1869,8 +1869,18 @@ function renderAssistente(){
    Tudo aqui é inerte na versão hospedada em iframe: sem <link rel=manifest>
    o service worker nem é tentado, e beforeinstallprompt nunca dispara.
    ============================================================ */
+/* Dentro de um iframe de outra origem o navegador já devolve "denied" sozinho.
+   Dizer "você bloqueou" ali seria mentira — quem bloqueia é a moldura. */
+const emIframe = (function(){ try{ return window.self !== window.top; }catch(e){ return true; } })();
+
 function pintarPermissao(){
   const card = $("#permCard"), btn = $("#permBtn");
+  if(emIframe){
+    card.hidden = false; btn.hidden = true;
+    $("#permTitulo").textContent = "Avisos só no app instalado";
+    $("#permTexto").textContent = "Esta é uma prévia rodando dentro de outra página, e aí o navegador não libera aviso na bandeja. Instalando o app no endereço próprio dele, os avisos funcionam.";
+    return;
+  }
   if(!("Notification" in window)){
     card.hidden = false; btn.hidden = true;
     $("#permTitulo").textContent = "Avisos indisponíveis";
