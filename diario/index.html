@@ -371,6 +371,23 @@ fieldset{ border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 .dayhead .t{ font-size: 11.5px; color: var(--ink-3); font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .tags{ grid-column: 2; font-size: 12px; color: var(--ink-3); }
 
+/* ---------- backup ---------- */
+.backup{ display: grid; gap: 7px; }
+.backup .rot{
+  font-size: 10px; font-weight: 650; text-transform: uppercase;
+  letter-spacing: .09em; color: var(--ink-3); padding-left: 2px;
+}
+.backup .dupla{ display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mini{
+  appearance: none; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 600;
+  background: transparent; color: var(--ink-2); border: 1px solid var(--rule);
+  border-radius: 8px; padding: 7px 8px; transition: color .13s, border-color .13s;
+}
+.mini:hover{ color: var(--brand); border-color: var(--brand-line); }
+.mini.armed{ background: var(--brand); color: var(--on-brand); border-color: var(--brand); grid-column: 1 / -1; }
+.bkinfo{ margin: 0; font-size: 11px; color: var(--ink-3); padding-left: 2px; line-height: 1.45; }
+.bkinfo.alerta{ color: var(--danger); }
+
 /* ---------- instalar / permissão ---------- */
 .instalar{ width: 100%; }
 .permcard{
@@ -554,6 +571,16 @@ fieldset{ border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
       <svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 10.5 12 15l4.5-4.5M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
       Instalar app
     </button>
+
+    <div class="backup">
+      <span class="rot">Backup</span>
+      <div class="dupla">
+        <button class="mini" id="expBtn" type="button">Salvar</button>
+        <button class="mini" id="impBtn" type="button">Restaurar</button>
+      </div>
+      <input type="file" id="impFile" accept="application/json,.json" hidden>
+      <p class="bkinfo" id="bkInfo"></p>
+    </div>
 
     <div class="tip">
       <div class="h">
@@ -1864,6 +1891,161 @@ function renderAssistente(){
 }
 
 /* ============================================================
+   Backup — salvar e restaurar arquivo
+
+   Sem servidor, o histórico só existe neste aparelho. Desinstalar o app ou
+   limpar os dados do navegador apaga tudo, então o arquivo é a única rede
+   de segurança que dá para oferecer.
+   ============================================================ */
+const BK_KEY = "diario-canabico/backup";
+
+function payloadBackup(){
+  return JSON.stringify({
+    app: "diario-canabico", versao: 1,
+    exportadoEm: new Date().toISOString(),
+    sessoes: sessoes
+  }, null, 2);
+}
+function nomeBackup(){ return "diario-canabico-" + dayKey(new Date()) + ".json"; }
+
+function marcarBackup(){
+  try{ localStorage.setItem(BK_KEY, new Date().toISOString()); }catch(e){}
+  pintarBackup();
+}
+function pintarBackup(){
+  const info = $("#bkInfo");
+  info.classList.remove("alerta");
+  if(!sessoes.length){ info.textContent = "Nada para salvar ainda."; return; }
+  let quando = null;
+  try{ quando = localStorage.getItem(BK_KEY); }catch(e){}
+  if(!quando){
+    info.textContent = "Nenhum backup salvo — se perder o aparelho, perde tudo.";
+    info.classList.add("alerta");
+    return;
+  }
+  const d = new Date(quando);
+  const dias = Math.floor((Date.now() - d) / 86400000);
+  info.textContent = "Último backup: " + (dias === 0 ? "hoje" : dias === 1 ? "ontem" : fmtDiaCurto.format(d));
+  if(dias >= 14) info.classList.add("alerta");
+}
+
+$("#expBtn").addEventListener("click", function(){
+  if(!sessoes.length){ toast("Não há registros para salvar."); return; }
+  const texto = payloadBackup();
+  const nome = nomeBackup();
+
+  /* No celular o menu de compartilhar é o caminho útil: manda direto para
+     Drive, e-mail ou WhatsApp, em vez de sumir na pasta de downloads. */
+  try{
+    if(navigator.canShare && typeof File === "function"){
+      const arquivo = new File([texto], nome, { type: "application/json" });
+      if(navigator.canShare({ files: [arquivo] })){
+        navigator.share({ files: [arquivo], title: "Backup do Diário Canábico" })
+          .then(function(){ marcarBackup(); toast("Backup enviado."); })
+          .catch(function(err){ if(!err || err.name !== "AbortError") baixarBackup(texto, nome); });
+        return;
+      }
+    }
+  }catch(e){}
+  baixarBackup(texto, nome);
+});
+
+function baixarBackup(texto, nome){
+  /* Na prévia dentro do iframe o download comum é barrado; ali existe uma
+     ponte própria da plataforma. */
+  try{
+    if(window.claude && window.claude.downloads && window.claude.downloads.save){
+      window.claude.downloads.save({ filename: nome, data: texto })
+        .then(function(){ marcarBackup(); toast("Backup salvo."); })
+        .catch(function(err){
+          const c = err && err.code;
+          if(c === "declined") toast("Download cancelado.");
+          else if(c === "rate_limited") toast("Aguarde um instante e tente de novo.");
+          else copiarBackup(texto);
+        });
+      return;
+    }
+  }catch(e){}
+  try{
+    const url = URL.createObjectURL(new Blob([texto], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = nome; a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 5000);
+    marcarBackup();
+    toast("Backup salvo em " + nome);
+  }catch(e){ copiarBackup(texto); }
+}
+function copiarBackup(texto){
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(texto).then(function(){
+        marcarBackup();
+        toast("Não deu para baixar aqui — copiei o backup para a área de transferência.");
+      }).catch(function(){ toast("Não consegui salvar nem copiar o backup neste navegador."); });
+      return;
+    }
+  }catch(e){}
+  toast("Não consegui salvar o backup neste navegador.");
+}
+
+let pendenteRestauro = null, timerRestauro = null;
+function desarmarRestauro(){
+  pendenteRestauro = null;
+  clearTimeout(timerRestauro);
+  $("#impBtn").textContent = "Restaurar";
+  $("#impBtn").classList.remove("armed");
+}
+$("#impBtn").addEventListener("click", function(){
+  if(pendenteRestauro){                       // segundo toque confirma
+    sessoes = pendenteRestauro;
+    desarmarRestauro();
+    sort(); save(); refreshCepas(); renderAll();
+    toast(sessoes.length + " registros restaurados.");
+    show("painel");
+    return;
+  }
+  $("#impFile").click();
+});
+$("#impFile").addEventListener("change", function(){
+  const arq = this.files && this.files[0];
+  this.value = "";                            // permite reescolher o mesmo arquivo
+  if(!arq) return;
+  const leitor = new FileReader();
+  leitor.onerror = function(){ toast("Não consegui ler esse arquivo."); };
+  leitor.onload = function(){
+    let dados;
+    try{ dados = JSON.parse(String(leitor.result)); }
+    catch(e){ toast("Esse arquivo não é um backup válido."); return; }
+    const lista = Array.isArray(dados) ? dados : dados && dados.sessoes;
+    if(!Array.isArray(lista)){ toast("O arquivo não tem uma lista de sessões."); return; }
+    const limpos = lista.filter(function(s){ return s && s.ts && !isNaN(new Date(s.ts)); })
+      .map(function(s, i){
+        return {
+          id: s.id || ("imp" + i + Date.now().toString(36)),
+          ts: new Date(s.ts).toISOString(),
+          metodo: s.metodo || "Não informado",
+          cepa: s.cepa || "",
+          gramas: Number(s.gramas) > 0 ? Number(s.gramas) : null,
+          gasto: Number(s.gasto) > 0 ? Number(s.gasto) : null,
+          efeitos: Array.isArray(s.efeitos) ? s.efeitos : [],
+          nota: s.nota || ""
+        };
+      });
+    if(!limpos.length){ toast("Não encontrei nenhuma sessão válida nesse arquivo."); return; }
+    pendenteRestauro = limpos;
+    $("#impBtn").textContent = "Trocar por " + limpos.length + "?";
+    $("#impBtn").classList.add("armed");
+    clearTimeout(timerRestauro);
+    timerRestauro = setTimeout(desarmarRestauro, 8000);
+    toast("Toque de novo para substituir os " + sessoes.length + " registros atuais.");
+  };
+  leitor.readAsText(arq);
+});
+
+/* ============================================================
    Instalação e permissão de aviso
 
    Tudo aqui é inerte na versão hospedada em iframe: sem <link rel=manifest>
@@ -2032,6 +2214,7 @@ function renderAll(){
   renderPainel();
   renderHistorico();
   renderEstatisticas();
+  pintarBackup();
 }
 
 function saudacao(){
