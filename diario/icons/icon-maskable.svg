@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="corpo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d3326"/><stop offset="1" stop-color="#0e1c14"/>
+    </linearGradient>
+    <linearGradient id="tela" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f6b3d"/><stop offset="1" stop-color="#1f4a2a"/>
+    </linearGradient>
+    <path id="leaflet" d="M0,6 C-9,-18 -12,-50 0,-88 C12,-50 9,-18 0,6 Z"/>
+  </defs>
+  <rect width="512" height="512" fill="url(#corpo)"/>
+  <g transform="translate(256,256) scale(.78) translate(-256,-256)">
+  <!-- visor superior: folha + cifrao -->
+  <rect x="74" y="80" width="364" height="188" rx="44" fill="url(#tela)"/>
+  <g transform="translate(178,196)" fill="#5fe07a">
+    <use href="#leaflet" transform="rotate(0) scale(1.02)"/>
+    <use href="#leaflet" transform="rotate(30) scale(.87)"/>
+    <use href="#leaflet" transform="rotate(-30) scale(.87)"/>
+    <use href="#leaflet" transform="rotate(60) scale(.66)"/>
+    <use href="#leaflet" transform="rotate(-60) scale(.66)"/>
+    <use href="#leaflet" transform="rotate(90) scale(.45)"/>
+    <use href="#leaflet" transform="rotate(-90) scale(.45)"/>
+    <path d="M-3,6 h6 l2,26 h-10 Z"/>
+  </g>
+  <text x="330" y="222" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif"
+        font-size="150" font-weight="700" fill="#f5c518" text-anchor="middle">$</text>
+
+  <!-- visor inferior: valor -->
+  <rect x="74" y="300" width="364" height="126" rx="30" fill="#08120c"/>
+  <text x="256" y="388" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
+        font-size="82" font-weight="700" fill="#4ee06a" text-anchor="middle" letter-spacing="4">R$420</text>
+  </g>
+</svg>
